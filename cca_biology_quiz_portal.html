@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CCA Biology Quiz Portal | Premium MDCAT</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Poppins -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js & Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <!-- jsPDF & AutoTable -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        navy: '#0F172A',
+                        royal: '#2563EB',
+                        cyan: '#06B6D4',
+                        darkBg: '#0b1120',
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #0F172A; /* Deep Navy */
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        /* Animated Particle Background */
+        .bg-particles {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: linear-gradient(135deg, #0F172A 0%, #1e1b4b 100%);
+            z-index: -2;
+            overflow: hidden;
+        }
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.4;
+            animation: float 10s infinite alternate;
+            z-index: -1;
+        }
+        .orb-1 { width: 400px; height: 400px; background: #2563EB; top: -100px; left: -100px; }
+        .orb-2 { width: 300px; height: 300px; background: #06B6D4; bottom: -50px; right: -50px; animation-delay: -3s; }
+        
+        /* Premium Glassmorphism */
+        .glass {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+        .glass-card {
+            background: rgba(30, 41, 59, 0.5);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+        }
+        .glass-card:hover {
+            background: rgba(30, 41, 59, 0.8);
+            border-color: rgba(6, 182, 212, 0.3); /* Cyan border on hover */
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(6, 182, 212, 0.15);
+        }
+
+        .view-section {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.4s ease-in-out;
+        }
+        .view-section.active {
+            display: flex;
+            opacity: 1;
+            flex-direction: column;
+        }
+
+        /* Option Card Selection Styles */
+        .option-card {
+            transition: all 0.3s ease;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.03);
+        }
+        .option-card:hover {
+            border-color: rgba(6, 182, 212, 0.5);
+            background: rgba(6, 182, 212, 0.05);
+        }
+        .option-card.selected {
+            border-color: #06B6D4;
+            background: rgba(6, 182, 212, 0.15);
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.3);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0F172A; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #06B6D4; }
+
+        /* Toast Container */
+        #toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .toast {
+            min-width: 250px; padding: 16px; border-radius: 12px; color: white;
+            backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1);
+            animation: slideInRight 0.3s ease-out forwards; display: flex; align-items: center; justify-content: space-between;
+        }
+        .toast.success { background: rgba(16, 185, 129, 0.9); box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4); }
+        .toast.error { background: rgba(239, 68, 68, 0.9); box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4); }
+        .toast.info { background: rgba(6, 182, 212, 0.9); box-shadow: 0 4px 15px rgba(6, 182, 212, 0.4); }
+        @keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        /* Smooth slide for questions */
+        .slide-enter { animation: slideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+        
+        /* Typography overrides for scientific formatting */
+        .scientific-text sub { font-size: 0.75em; vertical-align: sub; line-height: 0; }
+        .scientific-text sup { font-size: 0.75em; vertical-align: super; line-height: 0; }
+        .scientific-text i { font-style: italic; color: #93c5fd; }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden text-slate-100">
+
+    <!-- Ambient Background -->
+    <div class="bg-particles">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container"></div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 glass z-[1000] flex flex-col items-center justify-center hidden">
+        <div class="w-24 h-24 border-t-4 border-cyan rounded-full animate-spin border-cyan-500 shadow-[0_0_15px_rgba(6,182,212,0.5)] mb-6"></div>
+        <h2 class="text-2xl font-bold text-white tracking-wider">CCA PORTAL</h2>
+        <p class="text-cyan-400 mt-2">Initializing Premium Environment...</p>
+    </div>
+
+    <!-- Main App Container -->
+    <div class="flex-1 overflow-y-auto w-full relative z-10">
+
+        <!-- ================= AUTH / START VIEW ================= -->
+        <div id="view-auth" class="view-section active min-h-full flex items-center justify-center p-4">
+            <div class="glass max-w-lg w-full p-10 rounded-3xl relative overflow-hidden text-center">
+                
+                <div class="mb-8">
+                    <div class="w-24 h-24 rounded-2xl bg-gradient-to-tr from-royal to-cyan flex items-center justify-center mx-auto mb-6 shadow-[0_0_30px_rgba(37,99,235,0.4)] transform rotate-3">
+                        <i class="fas fa-dna text-5xl text-white transform -rotate-3"></i>
+                    </div>
+                    <h1 class="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-white to-cyan-300 uppercase tracking-widest">CCA</h1>
+                    <h2 class="text-xl font-semibold text-slate-200 mt-2">Capital Coaching Academy</h2>
+                    <p class="text-cyan-400 font-medium mt-1 tracking-wide">Premium MDCAT Biology Testing</p>
+                    <div class="inline-block mt-3 px-4 py-1 rounded-full bg-slate-800/80 border border-slate-700 text-xs text-slate-300">
+                        <i class="fas fa-user-tie text-cyan-500 mr-2"></i>Instructor: Sir Jawad
+                    </div>
+                </div>
+
+                <!-- Tabs -->
+                <div class="flex border-b border-slate-700/50 mb-8">
+                    <button class="flex-1 pb-3 text-sm font-semibold uppercase tracking-wider text-cyan-400 border-b-2 border-cyan-400" id="tab-login" onclick="switchAuthTab('login')">Login</button>
+                    <button class="flex-1 pb-3 text-sm font-semibold uppercase tracking-wider text-slate-500 border-b-2 border-transparent hover:text-slate-300" id="tab-register" onclick="switchAuthTab('register')">Register</button>
+                </div>
+
+                <!-- Login Form -->
+                <form id="form-login" class="space-y-5 text-left">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-2 uppercase tracking-wide">Mobile Number</label>
+                        <div class="relative">
+                            <i class="fas fa-phone absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-500"></i>
+                            <input type="tel" id="login-mobile" class="w-full pl-12 pr-4 py-4 bg-slate-900/50 border border-slate-700 rounded-xl focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 outline-none text-white transition placeholder-slate-600" placeholder="e.g. 03001234567" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full bg-gradient-to-r from-royal to-cyan-600 hover:from-blue-700 hover:to-cyan-500 text-white font-bold py-4 px-6 rounded-xl transition duration-300 shadow-[0_0_20px_rgba(37,99,235,0.3)] hover:shadow-[0_0_25px_rgba(6,182,212,0.5)] transform hover:-translate-y-1">
+                        ENTER PORTAL <i class="fas fa-arrow-right ml-2"></i>
+                    </button>
+                    <div class="text-center mt-6">
+                        <a href="#" onclick="showAdminLogin()" class="text-xs text-slate-500 hover:text-cyan-400 transition uppercase tracking-wider"><i class="fas fa-shield-alt mr-1"></i> Admin Access</a>
+                    </div>
+                </form>
+
+                <!-- Register Form -->
+                <form id="form-register" class="space-y-4 text-left hidden">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1 uppercase tracking-wide">Full Name</label>
+                        <input type="text" id="reg-name" class="w-full p-4 bg-slate-900/50 border border-slate-700 rounded-xl focus:ring-2 focus:ring-cyan-500 outline-none text-white" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1 uppercase tracking-wide">Father's Name</label>
+                        <input type="text" id="reg-father" class="w-full p-4 bg-slate-900/50 border border-slate-700 rounded-xl focus:ring-2 focus:ring-cyan-500 outline-none text-white" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1 uppercase tracking-wide">Mobile Number</label>
+                        <input type="tel" id="reg-mobile" class="w-full p-4 bg-slate-900/50 border border-slate-700 rounded-xl focus:ring-2 focus:ring-cyan-500 outline-none text-white placeholder-slate-600" placeholder="Must be unique" required>
+                    </div>
+                    <button type="submit" class="w-full bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold py-4 px-6 rounded-xl transition duration-300 shadow-[0_0_20px_rgba(16,185,129,0.3)] mt-2">
+                        REGISTER ACCOUNT
+                    </button>
+                </form>
+
+                <!-- Admin Login Form -->
+                <form id="form-admin" class="space-y-5 text-left hidden">
+                    <div class="text-center mb-6">
+                        <span class="inline-block p-3 rounded-full bg-red-500/20 text-red-400 mb-2"><i class="fas fa-lock text-2xl"></i></span>
+                        <h3 class="text-lg font-bold text-white uppercase tracking-wider">Super Admin Login</h3>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1 uppercase tracking-wide">Username</label>
+                        <input type="text" id="admin-user" class="w-full p-4 bg-slate-900/50 border border-slate-700 rounded-xl focus:ring-2 focus:ring-red-500 outline-none text-white" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1 uppercase tracking-wide">Passcode</label>
+                        <input type="password" id="admin-pass" class="w-full p-4 bg-slate-900/50 border border-slate-700 rounded-xl focus:ring-2 focus:ring-red-500 outline-none text-white" required>
+                    </div>
+                    <button type="submit" class="w-full bg-gradient-to-r from-slate-700 to-slate-900 hover:from-slate-600 hover:to-slate-800 text-white font-bold py-4 px-6 rounded-xl transition duration-300 border border-slate-600 mt-2">
+                        SECURE LOGIN
+                    </button>
+                    <div class="text-center mt-4">
+                        <a href="#" onclick="switchAuthTab('login')" class="text-xs text-slate-500 hover:text-white transition">Return to Student Login</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- ================= STUDENT DASHBOARD ================= -->
+        <div id="view-student-dashboard" class="view-section min-h-full">
+            <header class="glass sticky top-0 z-40 border-b-0 border-white/10">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+                    <div class="flex items-center space-x-4">
+                        <div class="w-12 h-12 rounded-xl bg-gradient-to-tr from-royal to-cyan flex items-center justify-center shadow-lg">
+                            <i class="fas fa-dna text-xl text-white"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-xl font-bold text-white tracking-wider">CCA PORTAL</h1>
+                            <p class="text-xs text-cyan-400">Student: <span id="dash-student-name" class="font-semibold text-white"></span></p>
+                        </div>
+                    </div>
+                    <button onclick="logout()" class="w-10 h-10 rounded-full bg-slate-800 border border-slate-700 text-slate-400 hover:text-red-400 hover:border-red-500/50 transition flex items-center justify-center"><i class="fas fa-power-off"></i></button>
+                </div>
+            </header>
+
+            <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+                <!-- Premium Stats Row -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="glass-card p-6 rounded-2xl relative overflow-hidden">
+                        <div class="absolute -right-6 -top-6 w-24 h-24 bg-royal/20 rounded-full blur-xl"></div>
+                        <div class="flex justify-between items-start relative z-10">
+                            <div>
+                                <p class="text-xs text-slate-400 uppercase tracking-wider font-semibold mb-1">Total Attempts</p>
+                                <h3 class="text-4xl font-extrabold text-white" id="stat-attempts">0</h3>
+                            </div>
+                            <div class="w-12 h-12 rounded-full bg-royal/20 border border-royal/30 text-royal flex items-center justify-center text-xl"><i class="fas fa-layer-group text-blue-400"></i></div>
+                        </div>
+                    </div>
+                    <div class="glass-card p-6 rounded-2xl relative overflow-hidden">
+                        <div class="absolute -right-6 -top-6 w-24 h-24 bg-cyan/20 rounded-full blur-xl"></div>
+                        <div class="flex justify-between items-start relative z-10">
+                            <div>
+                                <p class="text-xs text-slate-400 uppercase tracking-wider font-semibold mb-1">Average Score</p>
+                                <h3 class="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-400" id="stat-avg">0%</h3>
+                            </div>
+                            <div class="w-12 h-12 rounded-full bg-cyan/20 border border-cyan/30 text-cyan flex items-center justify-center text-xl"><i class="fas fa-chart-pie text-cyan-400"></i></div>
+                        </div>
+                    </div>
+                    <div class="glass-card p-6 rounded-2xl relative overflow-hidden">
+                        <div class="absolute -right-6 -top-6 w-24 h-24 bg-emerald-500/20 rounded-full blur-xl"></div>
+                        <div class="flex justify-between items-start relative z-10">
+                            <div>
+                                <p class="text-xs text-slate-400 uppercase tracking-wider font-semibold mb-1">Highest Score</p>
+                                <h3 class="text-4xl font-extrabold text-emerald-400" id="stat-highest">0%</h3>
+                            </div>
+                            <div class="w-12 h-12 rounded-full bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-xl"><i class="fas fa-crown text-emerald-400"></i></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Syllabus Content -->
+                    <div class="lg:col-span-2 space-y-6">
+                        <div class="glass p-8 rounded-3xl">
+                            <div class="flex items-center mb-6 border-b border-slate-700/50 pb-4">
+                                <i class="fas fa-book-open text-royal text-2xl mr-3"></i>
+                                <h2 class="text-xl font-bold text-white tracking-wide">First Year Biology (XI)</h2>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="grid-year1"></div>
+                        </div>
+
+                        <div class="glass p-8 rounded-3xl">
+                            <div class="flex items-center mb-6 border-b border-slate-700/50 pb-4">
+                                <i class="fas fa-microscope text-cyan-500 text-2xl mr-3"></i>
+                                <h2 class="text-xl font-bold text-white tracking-wide">Second Year Biology (XII)</h2>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="grid-year2"></div>
+                        </div>
+                    </div>
+
+                    <!-- Sidebar -->
+                    <div class="space-y-6">
+                        <div class="glass p-6 rounded-3xl">
+                            <h2 class="text-sm font-bold text-slate-300 uppercase tracking-wider mb-6">Performance Trend</h2>
+                            <div class="h-48 w-full">
+                                <canvas id="performanceChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="glass p-6 rounded-3xl">
+                            <div class="flex justify-between items-center mb-6">
+                                <h2 class="text-sm font-bold text-slate-300 uppercase tracking-wider">Recent Activity</h2>
+                                <button onclick="navigate('history')" class="text-xs text-cyan-400 hover:text-white transition">View All <i class="fas fa-arrow-right ml-1"></i></button>
+                            </div>
+                            <div class="space-y-3" id="list-recent-attempts"></div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- ================= TOPICS / QUIZ SELECTION VIEW ================= -->
+        <div id="view-content-list" class="view-section min-h-full">
+            <header class="glass sticky top-0 z-40 border-b-0 border-white/10">
+                <div class="max-w-4xl mx-auto px-4 py-6 flex items-center">
+                    <button onclick="navigate('dashboard')" class="w-10 h-10 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center mr-4 transition text-slate-300"><i class="fas fa-arrow-left"></i></button>
+                    <div>
+                        <h1 class="text-2xl font-bold text-white tracking-wider" id="content-header-title">Chapter Title</h1>
+                        <p class="text-sm text-cyan-400">Select a topic module to begin testing</p>
+                    </div>
+                </div>
+            </header>
+            <main class="max-w-4xl mx-auto px-4 py-8">
+                <div id="content-list-container" class="space-y-6">
+                    <!-- Populated by JS -->
+                </div>
+            </main>
+        </div>
+
+        <!-- ================= STUDENT HISTORY VIEW ================= -->
+        <div id="view-history" class="view-section min-h-full">
+            <header class="glass sticky top-0 z-40">
+                <div class="max-w-5xl mx-auto px-4 py-6 flex items-center">
+                    <button onclick="navigate('dashboard')" class="w-10 h-10 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center mr-4 transition text-slate-300"><i class="fas fa-arrow-left"></i></button>
+                    <h1 class="text-2xl font-bold text-white tracking-wider">Academic History</h1>
+                </div>
+            </header>
+            <main class="max-w-5xl mx-auto px-4 py-8">
+                <div class="glass rounded-3xl overflow-hidden border border-slate-700/50">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-900/80 text-cyan-400 text-xs uppercase tracking-wider border-b border-slate-700">
+                                    <th class="p-5 font-semibold">Quiz Module</th>
+                                    <th class="p-5 font-semibold">Date Attempted</th>
+                                    <th class="p-5 font-semibold">Score</th>
+                                    <th class="p-5 font-semibold">Grade</th>
+                                    <th class="p-5 font-semibold text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-history-body" class="divide-y divide-slate-800">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- ================= PREMIUM QUIZ ENGINE ================= -->
+        <div id="view-quiz-engine" class="view-section min-h-full flex flex-col relative">
+            <header class="glass sticky top-0 z-40 border-b border-white/5">
+                <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
+                    <div class="flex items-center space-x-4">
+                        <div class="hidden sm:block w-10 h-10 rounded-lg bg-gradient-to-tr from-royal to-cyan flex items-center justify-center shadow-lg">
+                            <i class="fas fa-microscope text-white"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-lg font-bold text-white tracking-wide" id="qe-title">Quiz Title</h1>
+                            <p class="text-xs text-cyan-400" id="qe-topic">Topic Name</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center space-x-6">
+                        <!-- Circular Timer -->
+                        <div class="flex items-center">
+                            <div class="relative w-14 h-14">
+                                <svg class="w-full h-full transform -rotate-90">
+                                    <circle cx="28" cy="28" r="24" stroke="currentColor" stroke-width="3" fill="transparent" class="text-slate-800" />
+                                    <circle id="timer-circle" cx="28" cy="28" r="24" stroke="currentColor" stroke-width="3" fill="transparent" class="text-cyan-500 transition-all duration-1000 ease-linear" stroke-dasharray="150.7" stroke-dashoffset="0" />
+                                </svg>
+                                <div class="absolute inset-0 flex items-center justify-center font-bold text-xs text-white" id="qe-timer">00:00</div>
+                            </div>
+                        </div>
+                        <button onclick="submitQuizConfirm()" class="bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white px-6 py-2.5 rounded-full font-bold shadow-[0_0_15px_rgba(16,185,129,0.3)] transition transform hover:-translate-y-0.5 text-sm uppercase tracking-wider">Submit</button>
+                    </div>
+                </div>
+            </header>
+
+            <main class="flex-1 max-w-6xl mx-auto w-full p-4 flex flex-col lg:flex-row gap-8 relative z-10">
+                
+                <!-- Main Question Area -->
+                <div class="flex-1 flex flex-col h-full">
+                    
+                    <!-- Progress Bar -->
+                    <div class="mb-6">
+                        <div class="flex justify-between text-xs font-semibold text-slate-400 mb-2 uppercase tracking-widest">
+                            <span id="qe-progress-text">Question 1 of 10</span>
+                            <span id="qe-progress-pct" class="text-cyan-400">10%</span>
+                        </div>
+                        <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                            <div class="bg-gradient-to-r from-royal to-cyan-400 h-full rounded-full transition-all duration-500 shadow-[0_0_10px_rgba(6,182,212,0.5)]" id="qe-progress-bar" style="width: 10%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Question Card (Slide Container) -->
+                    <div class="glass flex-1 rounded-3xl p-8 lg:p-10 flex flex-col relative overflow-hidden" id="qe-question-container">
+                        <!-- Content injected by JS -->
+                    </div>
+
+                    <!-- Controls -->
+                    <div class="flex justify-between mt-6">
+                        <button onclick="navigateQuiz(-1)" id="btn-qe-prev" class="px-8 py-3 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-white rounded-xl font-medium transition disabled:opacity-30 disabled:cursor-not-allowed shadow-lg flex items-center">
+                            <i class="fas fa-chevron-left mr-2"></i> Previous
+                        </button>
+                        <button onclick="navigateQuiz(1)" id="btn-qe-next" class="px-8 py-3 bg-royal hover:bg-blue-500 text-white rounded-xl font-medium transition shadow-[0_0_15px_rgba(37,99,235,0.4)] flex items-center">
+                            Next <i class="fas fa-chevron-right ml-2"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Palette Sidebar -->
+                <div class="w-full lg:w-72">
+                    <div class="glass rounded-3xl p-6 sticky top-24">
+                        <h3 class="font-bold text-white mb-4 border-b border-slate-700/50 pb-3 uppercase tracking-wider text-sm"><i class="fas fa-th mr-2 text-cyan-500"></i> Question Navigator</h3>
+                        <div class="grid grid-cols-5 gap-2.5" id="qe-palette">
+                            <!-- Populated JS -->
+                        </div>
+                        <div class="mt-6 pt-4 border-t border-slate-700/50 text-xs text-slate-400 grid grid-cols-1 gap-3 font-medium">
+                            <div class="flex items-center"><span class="w-3 h-3 bg-cyan-500 rounded-full mr-3 shadow-[0_0_8px_rgba(6,182,212,0.6)]"></span>Attempted</div>
+                            <div class="flex items-center"><span class="w-3 h-3 bg-slate-800 border border-slate-600 rounded-full mr-3"></span>Unattempted</div>
+                            <div class="flex items-center"><span class="w-3 h-3 border-2 border-royal rounded-full mr-3"></span>Current Question</div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- ================= PREMIUM QUIZ RESULT VIEW ================= -->
+        <div id="view-quiz-result" class="view-section min-h-full py-12">
+            <div class="max-w-4xl mx-auto px-4 space-y-8">
+                
+                <div class="text-center mb-10">
+                    <div class="inline-block p-4 rounded-full bg-emerald-500/10 mb-4 border border-emerald-500/20">
+                        <i class="fas fa-award text-5xl text-emerald-400"></i>
+                    </div>
+                    <h1 class="text-4xl font-black text-white uppercase tracking-tight">Quiz Completed!</h1>
+                    <p class="text-cyan-400 mt-2 font-medium tracking-wide">Detailed Performance Analytics</p>
+                </div>
+
+                <!-- Score Dashboard Card -->
+                <div class="glass rounded-3xl p-8 md:p-12 relative overflow-hidden shadow-[0_0_40px_rgba(0,0,0,0.5)]">
+                    <div class="absolute top-0 right-0 w-64 h-64 bg-royal/10 rounded-bl-full -z-0 blur-2xl"></div>
+                    
+                    <div class="flex flex-col md:flex-row items-center justify-between relative z-10 gap-8">
+                        
+                        <div class="text-center md:text-left flex-1">
+                            <div class="inline-block px-3 py-1 bg-slate-800 rounded-full border border-slate-700 text-xs text-slate-300 mb-3"><i class="fas fa-university text-royal mr-2"></i>Capital Coaching Academy</div>
+                            <h2 class="text-2xl md:text-3xl font-bold text-white leading-tight mb-1" id="res-quiz-title">Quiz Title</h2>
+                            <p class="text-cyan-400 text-lg mb-4" id="res-student-name">Student Name</p>
+                            <p class="text-xs text-slate-500 font-medium tracking-wider uppercase"><i class="far fa-calendar-alt mr-1"></i> <span id="res-date">Date</span></p>
+                        </div>
+                        
+                        <div class="flex items-center space-x-8">
+                            <!-- Circular Score -->
+                            <div class="relative w-32 h-32 flex items-center justify-center rounded-full bg-slate-900 shadow-inner">
+                                <svg class="w-full h-full absolute transform -rotate-90">
+                                    <circle cx="64" cy="64" r="56" stroke="currentColor" stroke-width="8" fill="transparent" class="text-slate-800" />
+                                    <circle id="res-score-circle" cx="64" cy="64" r="56" stroke="currentColor" stroke-width="8" fill="transparent" class="text-cyan-400" stroke-dasharray="351.8" stroke-dashoffset="0" />
+                                </svg>
+                                <div class="text-center">
+                                    <span class="text-3xl font-black text-white block leading-none" id="res-percentage">95%</span>
+                                    <span class="text-[10px] text-slate-400 uppercase tracking-widest mt-1 block">Score</span>
+                                </div>
+                            </div>
+
+                            <!-- Grade Badge -->
+                            <div class="text-center">
+                                <div class="w-20 h-20 rounded-2xl flex items-center justify-center text-3xl font-black shadow-lg" id="res-grade-box">
+                                    A+
+                                </div>
+                                <p class="text-xs text-slate-400 uppercase tracking-widest font-semibold mt-3">Grade</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-4 mt-10 pt-8 border-t border-slate-700/50">
+                        <div class="bg-slate-900/50 p-4 rounded-2xl border border-slate-700/50 text-center">
+                            <p class="text-xs text-slate-400 uppercase tracking-wider font-semibold mb-1">Attempted</p>
+                            <p class="text-2xl font-bold text-white" id="res-attempted">0/0</p>
+                        </div>
+                        <div class="bg-emerald-900/20 p-4 rounded-2xl border border-emerald-500/20 text-center">
+                            <p class="text-xs text-emerald-400 uppercase tracking-wider font-semibold mb-1">Correct</p>
+                            <p class="text-2xl font-bold text-emerald-400" id="res-correct">0</p>
+                        </div>
+                        <div class="bg-red-900/20 p-4 rounded-2xl border border-red-500/20 text-center">
+                            <p class="text-xs text-red-400 uppercase tracking-wider font-semibold mb-1">Incorrect</p>
+                            <p class="text-2xl font-bold text-red-400" id="res-incorrect">0</p>
+                        </div>
+                    </div>
+
+                    <div class="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
+                        <button onclick="downloadResultPDF()" class="bg-gradient-to-r from-royal to-cyan-600 hover:from-blue-600 hover:to-cyan-500 text-white font-bold py-4 px-8 rounded-xl transition shadow-[0_0_20px_rgba(6,182,212,0.3)] flex items-center justify-center">
+                            <i class="fas fa-file-pdf mr-3 text-xl"></i> Download Official Report
+                        </button>
+                        <button onclick="navigate('dashboard')" class="bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 font-bold py-4 px-8 rounded-xl transition">
+                            Back to Dashboard
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Comprehensive Review Section -->
+                <div class="mt-12">
+                    <h3 class="text-xl font-bold text-white mb-6 uppercase tracking-wider flex items-center"><i class="fas fa-clipboard-check text-emerald-400 mr-3 text-2xl"></i> Question Review & Explanations</h3>
+                    <div class="space-y-6" id="res-review-container">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= ADMIN DASHBOARD VIEW ================= -->
+        <div id="view-admin-dashboard" class="view-section min-h-full flex relative z-10">
+            <!-- Admin Sidebar -->
+            <aside class="w-72 glass border-r border-slate-700/50 flex flex-col fixed h-full z-20">
+                <div class="p-8 border-b border-slate-700/50 text-center relative">
+                    <div class="absolute inset-0 bg-gradient-to-b from-royal/10 to-transparent pointer-events-none"></div>
+                    <div class="w-16 h-16 bg-gradient-to-tr from-red-500 to-orange-500 text-white rounded-2xl flex items-center justify-center mx-auto mb-3 text-2xl font-black shadow-lg">J</div>
+                    <h2 class="font-bold text-white text-lg tracking-wide">Jawad Ali</h2>
+                    <p class="text-xs text-red-400 font-semibold uppercase tracking-wider mt-1"><i class="fas fa-shield-alt mr-1"></i> Super Admin</p>
+                </div>
+                <nav class="flex-1 p-4 space-y-2 overflow-y-auto">
+                    <a href="#" onclick="switchAdminTab('overview')" id="nav-admin-overview" class="admin-nav-link block p-4 rounded-xl transition bg-royal/20 text-blue-400 border border-royal/30 font-medium"><i class="fas fa-home w-6 text-center mr-2"></i> Platform Overview</a>
+                    <a href="#" onclick="switchAdminTab('students')" id="nav-admin-students" class="admin-nav-link block p-4 rounded-xl transition hover:bg-slate-800 text-slate-400 hover:text-white font-medium"><i class="fas fa-users w-6 text-center mr-2"></i> Student Records</a>
+                    <a href="#" onclick="switchAdminTab('syllabus')" id="nav-admin-syllabus" class="admin-nav-link block p-4 rounded-xl transition hover:bg-slate-800 text-slate-400 hover:text-white font-medium"><i class="fas fa-book-medical w-6 text-center mr-2"></i> Content Manager</a>
+                    <a href="#" onclick="switchAdminTab('attempts')" id="nav-admin-attempts" class="admin-nav-link block p-4 rounded-xl transition hover:bg-slate-800 text-slate-400 hover:text-white font-medium"><i class="fas fa-satellite-dish w-6 text-center mr-2"></i> Live Monitoring</a>
+                </nav>
+                <div class="p-6 border-t border-slate-700/50">
+                    <button onclick="logout()" class="w-full text-left p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500 hover:text-white transition font-bold"><i class="fas fa-sign-out-alt w-6 text-center mr-2"></i> Secure Logout</button>
+                </div>
+            </aside>
+
+            <!-- Admin Main Content -->
+            <main class="flex-1 ml-72 p-10">
+                
+                <!-- Tab: Overview -->
+                <div id="admin-tab-overview" class="admin-tab">
+                    <h1 class="text-3xl font-black text-white mb-8 uppercase tracking-wide">Command Center</h1>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-10">
+                        <div class="glass-card p-6 rounded-2xl border-t-4 border-t-blue-500">
+                            <p class="text-xs text-slate-400 font-bold uppercase tracking-wider mb-2">Registered Students</p>
+                            <h3 class="text-4xl font-black text-white" id="admin-stat-students">0</h3>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl border-t-4 border-t-cyan-500">
+                            <p class="text-xs text-slate-400 font-bold uppercase tracking-wider mb-2">Active Quizzes</p>
+                            <h3 class="text-4xl font-black text-white" id="admin-stat-quizzes">0</h3>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl border-t-4 border-t-purple-500">
+                            <p class="text-xs text-slate-400 font-bold uppercase tracking-wider mb-2">Total MCQs Bank</p>
+                            <h3 class="text-4xl font-black text-white" id="admin-stat-questions">0</h3>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl border-t-4 border-t-emerald-500">
+                            <p class="text-xs text-slate-400 font-bold uppercase tracking-wider mb-2">Total Attempts</p>
+                            <h3 class="text-4xl font-black text-white" id="admin-stat-attempts">0</h3>
+                        </div>
+                    </div>
+                    
+                    <div class="glass p-8 rounded-3xl">
+                        <h3 class="text-lg font-bold text-white mb-6 uppercase tracking-wider">Quick Actions</h3>
+                        <div class="flex gap-4">
+                            <button onclick="document.getElementById('modal-add-quiz').classList.remove('hidden')" class="bg-gradient-to-r from-royal to-cyan text-white px-6 py-3 rounded-xl shadow-lg hover:shadow-cyan-500/30 transition font-semibold"><i class="fas fa-plus-circle mr-2"></i> Create New Structure</button>
+                            <button onclick="initDefaultSyllabus()" class="bg-slate-800 border border-slate-600 hover:bg-slate-700 text-white px-6 py-3 rounded-xl transition font-semibold"><i class="fas fa-magic mr-2"></i> Setup Default MDCAT Syllabus</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Students -->
+                <div id="admin-tab-students" class="admin-tab hidden">
+                    <h1 class="text-3xl font-black text-white mb-8 uppercase tracking-wide">Student Database</h1>
+                    <div class="glass rounded-3xl overflow-hidden">
+                        <div class="p-6 border-b border-slate-700/50 bg-slate-900/30">
+                            <div class="relative w-72">
+                                <i class="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-500"></i>
+                                <input type="text" id="admin-search-student" placeholder="Search by name or mobile..." class="w-full pl-10 pr-4 py-3 bg-slate-800 border border-slate-700 rounded-xl outline-none focus:border-cyan-500 text-white text-sm transition" onkeyup="filterAdminStudents()">
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-900/80 text-cyan-400 text-xs uppercase tracking-wider">
+                                        <th class="p-5 font-semibold">Student Detail</th>
+                                        <th class="p-5 font-semibold">Mobile</th>
+                                        <th class="p-5 font-semibold">Reg. Date</th>
+                                        <th class="p-5 font-semibold">Attempts</th>
+                                        <th class="p-5 font-semibold">Avg %</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-table-students" class="divide-y divide-slate-800/50"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Content Manager -->
+                <div id="admin-tab-syllabus" class="admin-tab hidden">
+                    <div class="flex justify-between items-center mb-8">
+                        <h1 class="text-3xl font-black text-white uppercase tracking-wide">Content Manager</h1>
+                        <button onclick="document.getElementById('modal-add-quiz').classList.remove('hidden')" class="bg-gradient-to-r from-emerald-600 to-teal-500 text-white px-6 py-3 rounded-xl shadow-lg hover:shadow-emerald-500/30 transition font-bold"><i class="fas fa-folder-plus mr-2"></i>Add Category</button>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 xl:grid-cols-3 gap-8">
+                        <!-- Syllabus Tree -->
+                        <div class="xl:col-span-1 glass rounded-3xl p-6 h-[700px] overflow-y-auto">
+                            <h3 class="font-bold text-cyan-400 mb-6 border-b border-slate-700/50 pb-3 uppercase tracking-wider text-sm"><i class="fas fa-sitemap mr-2"></i> Academy Structure</h3>
+                            <div id="admin-syllabus-tree" class="space-y-3"></div>
+                        </div>
+                        
+                        <!-- Quiz Editor -->
+                        <div class="xl:col-span-2 glass rounded-3xl p-6 h-[700px] overflow-y-auto flex flex-col">
+                            <h3 class="font-bold text-white mb-6 border-b border-slate-700/50 pb-3 text-lg" id="admin-selected-quiz-title">Select a Quiz to Edit</h3>
+                            
+                            <div class="flex-1 overflow-y-auto mb-6 pr-2 space-y-4" id="admin-quiz-questions">
+                                <div class="h-full flex flex-col items-center justify-center text-slate-500">
+                                    <i class="fas fa-hand-pointer text-4xl mb-4 opacity-50"></i>
+                                    <p class="tracking-wide">Select a quiz from the left structure tree.</p>
+                                </div>
+                            </div>
+
+                            <!-- Add Question Form -->
+                            <div id="admin-add-question-form" class="hidden border-t border-slate-700/50 pt-6 mt-auto">
+                                <h4 class="font-bold text-emerald-400 mb-4 uppercase tracking-wider text-sm"><i class="fas fa-plus-circle mr-2"></i>Add New MCQ to this Quiz</h4>
+                                <div class="bg-slate-900/50 p-6 rounded-2xl border border-slate-700">
+                                    <form id="form-add-mcq" class="space-y-4">
+                                        <input type="hidden" id="add-mcq-quizid">
+                                        <div>
+                                            <label class="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-wide">Question Statement <span class="text-slate-600 lowercase font-normal">(HTML supported e.g. H&lt;sub&gt;2&lt;/sub&gt;O)</span></label>
+                                            <textarea id="add-mcq-text" rows="2" class="w-full p-3 bg-slate-800 border border-slate-700 rounded-xl outline-none focus:border-emerald-500 text-white font-mono text-sm" required></textarea>
+                                        </div>
+                                        <div class="grid grid-cols-2 gap-4">
+                                            <div>
+                                                <label class="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-wide">Option A</label>
+                                                <input type="text" id="add-mcq-opt0" class="w-full p-3 bg-slate-800 border border-slate-700 rounded-xl outline-none focus:border-emerald-500 text-white" required>
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-wide">Option B</label>
+                                                <input type="text" id="add-mcq-opt1" class="w-full p-3 bg-slate-800 border border-slate-700 rounded-xl outline-none focus:border-emerald-500 text-white" required>
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-wide">Option C</label>
+                                                <input type="text" id="add-mcq-opt2" class="w-full p-3 bg-slate-800 border border-slate-700 rounded-xl outline-none focus:border-emerald-500 text-white" required>
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-wide">Option D</label>
+                                                <input type="text" id="add-mcq-opt3" class="w-full p-3 bg-slate-800 border border-slate-700 rounded-xl outline-none focus:border-emerald-500 text-white" required>
+                                            </div>
+                                        </div>
+                                        <div class="grid grid-cols-2 gap-4">
+                                            <div>
+                                                <label class="block text-xs font-bold text-emerald-400 mb-2 uppercase tracking-wide">Correct Answer</label>
+                                                <select id="add-mcq-correct" class="w-full p-3 bg-slate-800 border border-emerald-500/50 rounded-xl outline-none focus:border-emerald-500 text-white appearance-none cursor-pointer" required>
+                                                    <option value="0">Option A</option>
+                                                    <option value="1">Option B</option>
+                                                    <option value="2">Option C</option>
+                                                    <option value="3">Option D</option>
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-wide">Explanation (Optional)</label>
+                                                <input type="text" id="add-mcq-explanation" class="w-full p-3 bg-slate-800 border border-slate-700 rounded-xl outline-none focus:border-emerald-500 text-white" placeholder="Why is this correct?">
+                                            </div>
+                                        </div>
+                                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-4 rounded-xl font-bold shadow-lg transition mt-4">Save & Append to Quiz</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Live Monitoring -->
+                <div id="admin-tab-attempts" class="admin-tab hidden">
+                    <h1 class="text-3xl font-black text-white mb-8 uppercase tracking-wide flex items-center"><i class="fas fa-satellite-dish text-red-500 animate-pulse mr-4"></i> Live Monitoring</h1>
+                    <div class="glass rounded-3xl overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-900/80 text-cyan-400 text-xs uppercase tracking-wider">
+                                        <th class="p-5 font-semibold">Student Identity</th>
+                                        <th class="p-5 font-semibold">Quiz Assessed</th>
+                                        <th class="p-5 font-semibold">Timestamp</th>
+                                        <th class="p-5 font-semibold">Score</th>
+                                        <th class="p-5 font-semibold">Grade</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-table-attempts" class="divide-y divide-slate-800/50"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+
+    </div>
+
+    <!-- Modal: Add Structure -->
+    <div id="modal-add-quiz" class="fixed inset-0 bg-navy/80 z-[200] hidden flex items-center justify-center backdrop-blur-md">
+        <div class="glass p-8 w-full max-w-md relative rounded-3xl border border-slate-700 shadow-[0_0_50px_rgba(0,0,0,0.8)]">
+            <button onclick="document.getElementById('modal-add-quiz').classList.add('hidden')" class="absolute top-6 right-6 text-slate-400 hover:text-white transition"><i class="fas fa-times text-xl"></i></button>
+            <h2 class="text-2xl font-bold text-white mb-6 uppercase tracking-wide">Create Directory</h2>
+            
+            <div class="mb-6 flex border-b border-slate-700">
+                <button class="flex-1 pb-3 border-b-2 border-cyan-500 text-cyan-400 font-bold uppercase tracking-wider text-xs" id="tab-add-chapter" onclick="switchAddModal('chapter')">Chapter</button>
+                <button class="flex-1 pb-3 border-b-2 border-transparent text-slate-500 hover:text-slate-300 font-bold uppercase tracking-wider text-xs" id="tab-add-topic" onclick="switchAddModal('topic')">Topic</button>
+                <button class="flex-1 pb-3 border-b-2 border-transparent text-slate-500 hover:text-slate-300 font-bold uppercase tracking-wider text-xs" id="tab-add-quizitem" onclick="switchAddModal('quizitem')">Quiz</button>
+            </div>
+
+            <!-- Forms -->
+            <form id="form-add-chapter" class="space-y-5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Academic Year</label>
+                    <select id="add-ch-year" class="w-full p-4 bg-slate-800 border border-slate-700 rounded-xl focus:border-cyan-500 outline-none text-white appearance-none" required>
+                        <option value="1">First Year Biology (XI)</option>
+                        <option value="2">Second Year Biology (XII)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Chapter Title</label>
+                    <input type="text" id="add-ch-title" class="w-full p-4 bg-slate-800 border border-slate-700 rounded-xl focus:border-cyan-500 outline-none text-white" required>
+                </div>
+                <button type="submit" class="w-full bg-gradient-to-r from-royal to-cyan text-white py-4 rounded-xl font-bold shadow-lg hover:shadow-cyan-500/30 transition">Establish Chapter</button>
+            </form>
+
+            <form id="form-add-topic" class="space-y-5 hidden">
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Parent Chapter</label>
+                    <select id="add-top-chapter" class="w-full p-4 bg-slate-800 border border-slate-700 rounded-xl focus:border-cyan-500 outline-none text-white appearance-none" required></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Topic Title</label>
+                    <input type="text" id="add-top-title" class="w-full p-4 bg-slate-800 border border-slate-700 rounded-xl focus:border-cyan-500 outline-none text-white" required>
+                </div>
+                <button type="submit" class="w-full bg-gradient-to-r from-royal to-cyan text-white py-4 rounded-xl font-bold shadow-lg transition">Establish Topic</button>
+            </form>
+
+            <form id="form-add-quizitem" class="space-y-5 hidden">
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Parent Topic</label>
+                    <select id="add-qz-topic" class="w-full p-4 bg-slate-800 border border-slate-700 rounded-xl focus:border-cyan-500 outline-none text-white appearance-none" required></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Quiz Title</label>
+                    <input type="text" id="add-qz-title" class="w-full p-4 bg-slate-800 border border-slate-700 rounded-xl focus:border-cyan-500 outline-none text-white" required>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Time Limit (Minutes)</label>
+                    <input type="number" id="add-qz-time" class="w-full p-4 bg-slate-800 border border-slate-700 rounded-xl focus:border-cyan-500 outline-none text-white" value="30" required>
+                </div>
+                <button type="submit" class="w-full bg-gradient-to-r from-royal to-cyan text-white py-4 rounded-xl font-bold shadow-lg transition">Create Empty Quiz</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirm Submit Modal -->
+    <div id="modal-confirm-submit" class="fixed inset-0 bg-navy/80 z-[200] hidden flex items-center justify-center backdrop-blur-md">
+        <div class="glass p-8 w-full max-w-sm text-center rounded-3xl border border-slate-700 shadow-2xl">
+            <div class="w-20 h-20 bg-amber-500/10 border border-amber-500/30 text-amber-400 rounded-full flex items-center justify-center mx-auto mb-6 text-4xl shadow-[0_0_30px_rgba(245,158,11,0.2)]">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <h2 class="text-2xl font-black text-white mb-2 uppercase tracking-wide">Finalize Quiz?</h2>
+            <p class="text-slate-300 mb-8 font-medium">You are about to submit. You have <span id="confirm-unattempted" class="font-bold text-amber-400 text-lg mx-1">0</span> unattempted questions.</p>
+            <div class="flex gap-4 justify-center">
+                <button onclick="document.getElementById('modal-confirm-submit').classList.add('hidden')" class="flex-1 py-4 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-bold border border-slate-600 transition uppercase tracking-wider text-sm">Review</button>
+                <button onclick="executeSubmitQuiz()" class="flex-1 py-4 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white rounded-xl font-bold shadow-lg transition uppercase tracking-wider text-sm">Submit</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ================= FIREBASE & APP LOGIC ================= -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, getDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Environment Handling
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : { projectId: "demo-project" };
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'cca-biology-quiz';
+        
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // State
+        window.AppState = {
+            userAuth: null, userProfile: null, isAdmin: false,
+            students: [], chapters: [], topics: [], quizzes: [], questions: [], attempts: [],
+            activeQuiz: null,
+            quizState: { answers: {}, currentIndex: 0, timerInterval: null, timeRemaining: 0, questions: [] },
+            currentResult: null, unsubscribes: []
+        };
+
+        // UI Helpers
+        window.showToast = function(msg, type='info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `<span class="font-medium tracking-wide text-sm">${msg}</span> <i class="fas fa-${type==='success'?'check-circle':type==='error'?'exclamation-circle':'info-circle'} ml-4 text-xl"></i>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.animation = 'fadeOut 0.3s ease-in forwards';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function showLoading(show) { document.getElementById('loading-overlay').classList.toggle('hidden', !show); }
+
+        window.navigate = function(viewId) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            const viewMap = { 'auth': 'view-auth', 'dashboard': 'view-student-dashboard', 'contentList': 'view-content-list', 'history': 'view-history', 'quizEngine': 'view-quiz-engine', 'quizResult': 'view-quiz-result', 'admin': 'view-admin-dashboard' };
+            document.getElementById(viewMap[viewId] || viewId).classList.add('active');
+            
+            if(viewId === 'dashboard' && !AppState.isAdmin) renderStudentDashboard();
+            if(viewId === 'history') renderHistory();
+            if(viewId === 'admin') renderAdminDashboard();
+        }
+
+        window.generateId = () => Date.now().toString(36) + Math.random().toString(36).substr(2);
+
+        // Auth Setup
+        showLoading(true);
+        const initAuth = async () => {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) await signInWithCustomToken(auth, __initial_auth_token);
+                else await signInAnonymously(auth);
+            } catch (err) { showToast("Auth failed", "error"); showLoading(false); }
+        };
+
+        onAuthStateChanged(auth, (user) => {
+            AppState.userAuth = user;
+            if (user) {
+                setupDataListeners();
+                const savedRole = sessionStorage.getItem('cca_role');
+                const savedMobile = sessionStorage.getItem('cca_mobile');
+                
+                if (savedRole === 'admin') {
+                    AppState.isAdmin = true; AppState.userProfile = { name: 'Jawad Ali', role: 'admin' };
+                    navigate('admin'); showLoading(false);
+                } else if (!savedMobile) {
+                    showLoading(false); navigate('auth');
+                }
+            }
+        });
+        initAuth();
+
+        function setupDataListeners() {
+            AppState.unsubscribes.forEach(u => u()); AppState.unsubscribes = [];
+            const pPath = `artifacts/${appId}/public/data`;
+            
+            ['students', 'chapters', 'topics', 'quizzes', 'questions', 'attempts'].forEach(colName => {
+                AppState.unsubscribes.push(onSnapshot(collection(db, pPath, colName), (snapshot) => {
+                    AppState[colName] = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                    
+                    if (colName === 'students' && !AppState.isAdmin && sessionStorage.getItem('cca_mobile') && !AppState.userProfile) {
+                        const s = AppState.students.find(x => x.mobile === sessionStorage.getItem('cca_mobile'));
+                        if (s) { AppState.userProfile = s; navigate('dashboard'); showLoading(false); }
+                        else { sessionStorage.removeItem('cca_mobile'); navigate('auth'); showLoading(false); }
+                    }
+                    
+                    if (AppState.isAdmin && document.getElementById('view-admin-dashboard').classList.contains('active')) renderAdminDashboard();
+                    if (!AppState.isAdmin && AppState.userProfile && document.getElementById('view-student-dashboard').classList.contains('active')) renderStudentDashboard();
+                    // Update admin quiz questions view if open
+                    if (AppState.isAdmin && !document.getElementById('admin-add-question-form').classList.contains('hidden')) {
+                        const qid = document.getElementById('add-mcq-quizid').value;
+                        if(qid) renderAdminQuizQuestions(qid);
+                    }
+                }, e => console.error(e)));
+            });
+        }
+
+        // Auth Handlers
+        window.switchAuthTab = (tab) => {
+            document.getElementById('form-login').classList.toggle('hidden', tab !== 'login');
+            document.getElementById('form-register').classList.toggle('hidden', tab !== 'register');
+            document.getElementById('form-admin').classList.add('hidden');
+            document.getElementById('tab-login').className = tab === 'login' ? 'flex-1 pb-3 text-sm font-semibold uppercase tracking-wider text-cyan-400 border-b-2 border-cyan-400' : 'flex-1 pb-3 text-sm font-semibold uppercase tracking-wider text-slate-500 border-b-2 border-transparent hover:text-slate-300';
+            document.getElementById('tab-register').className = tab === 'register' ? 'flex-1 pb-3 text-sm font-semibold uppercase tracking-wider text-cyan-400 border-b-2 border-cyan-400' : 'flex-1 pb-3 text-sm font-semibold uppercase tracking-wider text-slate-500 border-b-2 border-transparent hover:text-slate-300';
+        }
+
+        window.showAdminLogin = () => {
+            document.getElementById('form-login').classList.add('hidden'); document.getElementById('form-register').classList.add('hidden'); document.getElementById('form-admin').classList.remove('hidden');
+            document.getElementById('tab-login').className = 'flex-1 pb-3 text-sm font-semibold uppercase tracking-wider text-slate-500 border-b-2 border-transparent hover:text-slate-300';
+            document.getElementById('tab-register').className = 'flex-1 pb-3 text-sm font-semibold uppercase tracking-wider text-slate-500 border-b-2 border-transparent hover:text-slate-300';
+        }
+
+        document.getElementById('form-register').addEventListener('submit', async (e) => {
+            e.preventDefault(); if(!AppState.userAuth) return;
+            const mobile = document.getElementById('reg-mobile').value.trim();
+            if (AppState.students.find(s => s.mobile === mobile)) return showToast('Mobile already registered!', 'error');
+            showLoading(true);
+            try {
+                await setDoc(doc(db, `artifacts/${appId}/public/data/students`, mobile), {
+                    name: document.getElementById('reg-name').value.trim(), fatherName: document.getElementById('reg-father').value.trim(), mobile,
+                    totalAttempts: 0, averagePercentage: 0, highestPercentage: 0, registrationDate: new Date().toISOString()
+                });
+                showToast('Registration successful! Please login.', 'success');
+                switchAuthTab('login'); document.getElementById('login-mobile').value = mobile;
+            } catch (err) { showToast(err.message, 'error'); }
+            showLoading(false);
+        });
+
+        document.getElementById('form-login').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const mobile = document.getElementById('login-mobile').value.trim();
+            const student = AppState.students.find(s => s.mobile === mobile);
+            if (student) {
+                AppState.userProfile = student; AppState.isAdmin = false;
+                sessionStorage.setItem('cca_mobile', mobile); sessionStorage.removeItem('cca_role');
+                showToast(`Welcome to CCA, ${student.name}`, 'success'); navigate('dashboard');
+            } else showToast('Student record not found.', 'error');
+        });
+
+        document.getElementById('form-admin').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (document.getElementById('admin-user').value.trim() === 'Jawad Ali' && document.getElementById('admin-pass').value.trim() === 'admin123') {
+                AppState.isAdmin = true; AppState.userProfile = { name: 'Jawad Ali', role: 'admin' };
+                sessionStorage.setItem('cca_role', 'admin'); sessionStorage.removeItem('cca_mobile');
+                showToast('Admin Access Granted', 'success'); navigate('admin');
+            } else showToast('Invalid credentials', 'error');
+        });
+
+        window.logout = () => {
+            AppState.userProfile = null; AppState.isAdmin = false;
+            sessionStorage.removeItem('cca_mobile'); sessionStorage.removeItem('cca_role');
+            navigate('auth'); switchAuthTab('login');
+        }
+
+        // --- Dashboard ---
+        let perfChart = null;
+        function renderStudentDashboard() {
+            const s = AppState.userProfile; if(!s) return;
+            document.getElementById('dash-student-name').innerText = s.name;
+            document.getElementById('stat-attempts').innerText = s.totalAttempts || 0;
+            document.getElementById('stat-avg').innerText = Math.round(s.averagePercentage || 0) + '%';
+            document.getElementById('stat-highest').innerText = Math.round(s.highestPercentage || 0) + '%';
+
+            const renderChap = ch => `
+                <div onclick="openChapter('${ch.id}', '${ch.title.replace(/'/g, "\\'")}')" class="p-5 bg-slate-800/50 border border-slate-700 rounded-2xl hover:border-cyan-500 hover:bg-slate-800 cursor-pointer transition group shadow-lg">
+                    <div class="flex items-center justify-between">
+                        <span class="font-semibold text-slate-200 group-hover:text-cyan-400 transition">${ch.title}</span>
+                        <i class="fas fa-arrow-right text-slate-600 group-hover:text-cyan-400 group-hover:translate-x-1 transition transform"></i>
+                    </div>
+                </div>`;
+            document.getElementById('grid-year1').innerHTML = AppState.chapters.filter(c => c.year == 1).map(renderChap).join('') || '<p class="text-slate-500 italic text-sm">Modules locked or unavailable.</p>';
+            document.getElementById('grid-year2').innerHTML = AppState.chapters.filter(c => c.year == 2).map(renderChap).join('') || '<p class="text-slate-500 italic text-sm">Modules locked or unavailable.</p>';
+
+            const myAttempts = AppState.attempts.filter(a => a.studentMobile === s.mobile).sort((a,b) => new Date(b.date) - new Date(a.date));
+            document.getElementById('list-recent-attempts').innerHTML = myAttempts.slice(0, 4).map(a => `
+                <div class="p-4 bg-slate-800/50 border border-slate-700 rounded-xl flex justify-between items-center cursor-pointer hover:bg-slate-800 transition" onclick="viewPastResult('${a.id}')">
+                    <div class="flex-1 truncate pr-4">
+                        <p class="font-semibold text-sm text-slate-200 truncate">${a.quizTitle}</p>
+                        <p class="text-xs text-slate-500 mt-0.5">${new Date(a.date).toLocaleDateString()}</p>
+                    </div>
+                    <div class="text-right flex-shrink-0">
+                        <p class="font-black text-lg ${a.percentage>=60?'text-emerald-400':'text-red-400'}">${a.percentage}%</p>
+                    </div>
+                </div>
+            `).join('') || '<p class="text-sm text-slate-500 italic">No testing history available.</p>';
+
+            if(perfChart) perfChart.destroy();
+            const ctx = document.getElementById('performanceChart').getContext('2d');
+            const data = myAttempts.slice(0,10).reverse();
+            perfChart = new Chart(ctx, {
+                type: 'line',
+                data: { labels: data.map((_,i)=>`T${i+1}`), datasets: [{ data: data.map(a=>a.percentage), borderColor: '#06B6D4', backgroundColor: 'rgba(6,182,212,0.1)', borderWidth: 3, tension: 0.4, fill: true, pointBackgroundColor: '#0F172A', pointBorderColor: '#06B6D4', pointBorderWidth: 2, pointRadius: 4 }] },
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 100, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' } }, x: { grid: { display: false }, ticks: { color: '#94a3b8' } } }, plugins: { legend: { display: false }, tooltip: { backgroundColor: 'rgba(15,23,42,0.9)', titleColor: '#06B6D4', padding: 12, cornerRadius: 8, borderColor: 'rgba(6,182,212,0.3)', borderWidth: 1 } } }
+            });
+        }
+
+        // --- Navigation & Quiz Prep ---
+        window.openChapter = (chapterId, title) => {
+            document.getElementById('content-header-title').innerText = title;
+            const topics = AppState.topics.filter(t => t.chapterId === chapterId);
+            document.getElementById('content-list-container').innerHTML = topics.length ? topics.map(t => {
+                const quizzes = AppState.quizzes.filter(q => q.topicId === t.id);
+                return `
+                    <div class="glass p-8 rounded-3xl">
+                        <h3 class="font-bold text-lg text-white mb-6 border-b border-slate-700/50 pb-3 tracking-wide uppercase"><i class="fas fa-layer-group text-royal mr-3"></i>${t.title}</h3>
+                        <div class="space-y-3">
+                            ${quizzes.length ? quizzes.map(q => `
+                                <div class="flex items-center justify-between p-5 bg-slate-900/50 border border-slate-700/50 rounded-2xl hover:border-cyan-500/50 hover:bg-slate-800 transition">
+                                    <div>
+                                        <p class="font-semibold text-slate-200 text-lg">${q.title}</p>
+                                        <p class="text-xs font-bold text-slate-500 uppercase tracking-widest mt-1"><i class="far fa-clock text-cyan-500 mr-1"></i> ${q.timeLimit || 30} Minutes</p>
+                                    </div>
+                                    <button onclick="startQuiz('${q.id}')" class="bg-royal/20 text-blue-400 border border-royal/30 hover:bg-royal hover:text-white px-6 py-3 rounded-xl font-bold transition uppercase tracking-wider text-sm shadow-lg">Start Test</button>
+                                </div>
+                            `).join('') : '<p class="text-sm text-slate-500 italic">No assessments available in this module.</p>'}
+                        </div>
+                    </div>`;
+            }).join('') : '<p class="text-center text-slate-500 py-10 font-medium">Content locked or unavailable.</p>';
+            navigate('contentList');
+        }
+
+        // --- Premium Quiz Engine ---
+        window.startQuiz = (quizId) => {
+            const quiz = AppState.quizzes.find(q => q.id === quizId);
+            const qs = AppState.questions.filter(q => q.quizId === quizId);
+            if(!qs.length) return showToast("This assessment contains no questions.", "error");
+
+            AppState.activeQuiz = quiz;
+            AppState.quizState = { questions: qs, answers: {}, currentIndex: 0, timeRemaining: (quiz.timeLimit || 30) * 60, timerInterval: null };
+
+            document.getElementById('qe-title').innerText = quiz.title;
+            const topic = AppState.topics.find(t => t.id === quiz.topicId);
+            document.getElementById('qe-topic').innerText = topic ? topic.title : 'CCA Assessment';
+            
+            navigate('quizEngine');
+            renderQuizQuestion();
+            updatePalette();
+            
+            clearInterval(AppState.quizState.timerInterval);
+            updateTimerDisplay();
+            AppState.quizState.timerInterval = setInterval(() => {
+                AppState.quizState.timeRemaining--; updateTimerDisplay();
+                if(AppState.quizState.timeRemaining <= 0) { clearInterval(AppState.quizState.timerInterval); showToast("Time elapsed. Auto-submitting.", "info"); executeSubmitQuiz(); }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const tr = AppState.quizState.timeRemaining;
+            document.getElementById('qe-timer').innerText = `${Math.floor(tr/60).toString().padStart(2,'0')}:${(tr%60).toString().padStart(2,'0')}`;
+            
+            // SVG Circle Animation
+            const circle = document.getElementById('timer-circle');
+            const circumference = 2 * Math.PI * 24; // r=24
+            const total = (AppState.activeQuiz.timeLimit || 30) * 60;
+            const offset = circumference - (tr / total) * circumference;
+            circle.style.strokeDashoffset = offset;
+
+            if(tr < 60) {
+                circle.classList.replace('text-cyan-500', 'text-red-500');
+                document.getElementById('qe-timer').classList.add('text-red-400');
+            }
+        }
+
+        window.navigateQuiz = (dir) => {
+            const s = AppState.quizState; const n = s.currentIndex + dir;
+            if(n >= 0 && n < s.questions.length) { s.currentIndex = n; renderQuizQuestion(); }
+        }
+        window.jumpToQuestion = (idx) => { AppState.quizState.currentIndex = idx; renderQuizQuestion(); }
+
+        function renderQuizQuestion() {
+            const s = AppState.quizState; const q = s.questions[s.currentIndex];
+            document.getElementById('qe-progress-text').innerText = `Question ${s.currentIndex + 1} of ${s.questions.length}`;
+            const pct = Math.round(((s.currentIndex + 1) / s.questions.length) * 100);
+            document.getElementById('qe-progress-pct').innerText = `${pct}%`;
+            document.getElementById('qe-progress-bar').style.width = `${pct}%`;
+
+            // Reset container for animation trigger
+            const container = document.getElementById('qe-question-container');
+            container.innerHTML = ''; 
+
+            const html = `
+                <div class="slide-enter flex flex-col h-full w-full">
+                    <h2 class="text-xl sm:text-2xl font-semibold text-white mb-8 scientific-text leading-relaxed tracking-wide"><span class="text-cyan-500 mr-2 font-black">${s.currentIndex + 1}.</span> ${q.text}</h2>
+                    <div class="space-y-4 flex-1">
+                        ${q.options.map((opt, i) => {
+                            const isSel = s.answers[q.id] === i;
+                            const char = String.fromCharCode(65 + i);
+                            return `
+                                <div onclick="selectOption('${q.id}', ${i})" class="option-card flex items-center p-5 rounded-2xl cursor-pointer ${isSel ? 'selected' : ''}">
+                                    <div class="w-10 h-10 flex items-center justify-center rounded-xl text-sm font-black mr-5 transition-colors ${isSel ? 'bg-cyan-500 text-navy shadow-lg' : 'bg-slate-800 text-slate-400 border border-slate-700'}">${char}</div>
+                                    <span class="text-slate-200 font-medium text-lg scientific-text">${opt}</span>
+                                </div>`;
+                        }).join('')}
+                    </div>
+                </div>`;
+            
+            // tiny timeout to ensure reflow for animation
+            setTimeout(() => { container.innerHTML = html; }, 10);
+
+            document.getElementById('btn-qe-prev').disabled = s.currentIndex === 0;
+            const nextBtn = document.getElementById('btn-qe-next');
+            if(s.currentIndex === s.questions.length - 1) { nextBtn.innerHTML = 'Review <i class="fas fa-search ml-2"></i>'; nextBtn.classList.replace('bg-royal', 'bg-emerald-600'); }
+            else { nextBtn.innerHTML = 'Next <i class="fas fa-chevron-right ml-2"></i>'; nextBtn.classList.replace('bg-emerald-600', 'bg-royal'); }
+        }
+
+        window.selectOption = (qId, optIdx) => { AppState.quizState.answers[qId] = optIdx; renderQuizQuestion(); updatePalette(); }
+
+        function updatePalette() {
+            const s = AppState.quizState;
+            document.getElementById('qe-palette').innerHTML = s.questions.map((q, i) => {
+                const isAtt = s.answers[q.id] !== undefined; const isCur = s.currentIndex === i;
+                let cls = "w-full aspect-square flex items-center justify-center rounded-xl text-sm font-bold cursor-pointer transition shadow-md ";
+                if(isAtt) cls += "bg-cyan-500 text-navy shadow-[0_0_10px_rgba(6,182,212,0.5)] ";
+                else cls += "bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-700 ";
+                if(isCur) cls += "ring-2 ring-offset-2 ring-offset-navy ring-royal ";
+                return `<div onclick="jumpToQuestion(${i})" class="${cls}">${i+1}</div>`;
+            }).join('');
+        }
+
+        window.submitQuizConfirm = () => {
+            const s = AppState.quizState;
+            const unattempted = s.questions.length - Object.keys(s.answers).length;
+            document.getElementById('confirm-unattempted').innerText = unattempted;
+            document.getElementById('modal-confirm-submit').classList.remove('hidden');
+        }
+
+        window.executeSubmitQuiz = async () => {
+            clearInterval(AppState.quizState.timerInterval);
+            document.getElementById('modal-confirm-submit').classList.add('hidden'); showLoading(true);
+            
+            const s = AppState.quizState; let cor = 0, inc = 0;
+            s.questions.forEach(q => {
+                const a = s.answers[q.id];
+                if(a !== undefined) { if(a.toString() === q.correctOption.toString()) cor++; else inc++; }
+            });
+
+            const total = s.questions.length, att = Object.keys(s.answers).length;
+            const pct = total > 0 ? Math.round((cor/total)*100) : 0;
+            let gr = 'F'; if(pct>=90) gr='A+'; else if(pct>=80) gr='A'; else if(pct>=70) gr='B'; else if(pct>=60) gr='C';
+
+            const attempt = {
+                id: generateId(), studentMobile: AppState.userProfile.mobile, studentName: AppState.userProfile.name,
+                quizId: AppState.activeQuiz.id, quizTitle: AppState.activeQuiz.title, date: new Date().toISOString(),
+                total, correct: cor, incorrect: inc, attempted: att, percentage: pct, grade: gr, answers: s.answers
+            };
+
+            try {
+                await setDoc(doc(db, `artifacts/${appId}/public/data/attempts`, attempt.id), attempt);
+                const std = AppState.userProfile;
+                const newT = (std.totalAttempts || 0) + 1;
+                const sum = [...AppState.attempts.filter(a=>a.studentMobile===std.mobile), attempt].reduce((acc,a)=>acc+a.percentage,0);
+                await setDoc(doc(db, `artifacts/${appId}/public/data/students`, std.mobile), {
+                    ...std, totalAttempts: newT, averagePercentage: sum/newT, highestPercentage: Math.max(std.highestPercentage||0, pct)
+                });
+                
+                AppState.currentResult = attempt; renderResultView(attempt, s.questions);
+                showToast("Assessment recorded securely.", "success");
+                if(pct >= 80) confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 }, colors: ['#2563EB', '#06B6D4', '#ffffff'] });
+            } catch(e) { console.error(e); showToast("Failed to save", "error"); }
+            showLoading(false);
+        }
+
+        function renderResultView(att, qs) {
+            navigate('quizResult');
+            document.getElementById('res-quiz-title').innerText = att.quizTitle;
+            document.getElementById('res-student-name').innerText = att.studentName;
+            document.getElementById('res-date').innerText = new Date(att.date).toLocaleString();
+            
+            const gb = document.getElementById('res-grade-box');
+            gb.innerText = att.grade; gb.className = "w-20 h-20 rounded-2xl flex items-center justify-center text-3xl font-black shadow-lg ";
+            if(att.percentage>=80) gb.className+="bg-emerald-500/20 text-emerald-400 border border-emerald-500/50 shadow-[0_0_20px_rgba(16,185,129,0.3)]";
+            else if(att.percentage>=60) gb.className+="bg-amber-500/20 text-amber-400 border border-amber-500/50";
+            else gb.className+="bg-red-500/20 text-red-400 border border-red-500/50";
+
+            document.getElementById('res-percentage').innerText = `${att.percentage}%`;
+            document.getElementById('res-attempted').innerText = `${att.attempted}/${att.total}`;
+            document.getElementById('res-correct').innerText = att.correct;
+            document.getElementById('res-incorrect').innerText = att.incorrect;
+
+            // Animate score circle
+            const circle = document.getElementById('res-score-circle');
+            const circumference = 2 * Math.PI * 56;
+            setTimeout(() => { circle.style.strokeDashoffset = circumference - (att.percentage / 100) * circumference; }, 100);
+
+            // Detailed Review
+            document.getElementById('res-review-container').innerHTML = qs.map((q, i) => {
+                const myIdx = att.answers[q.id], isAtt = myIdx !== undefined, isCor = isAtt && myIdx == q.correctOption;
+                const myAns = isAtt ? q.options[myIdx] : "SKIPPED"; const corAns = q.options[q.correctOption];
+                
+                const boxCls = isCor ? "border-emerald-500 bg-emerald-900/10" : (isAtt ? "border-red-500 bg-red-900/10" : "border-slate-700 bg-slate-800/50");
+                const iconCls = isCor ? "fa-check-circle text-emerald-500" : (isAtt ? "fa-times-circle text-red-500" : "fa-minus-circle text-slate-500");
+
+                return `
+                    <div class="glass p-8 rounded-3xl border-2 ${boxCls} shadow-lg relative overflow-hidden">
+                        ${isCor ? '<div class="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-bl-full blur-2xl pointer-events-none"></div>' : ''}
+                        <h4 class="text-lg font-semibold text-white mb-6 scientific-text leading-relaxed"><span class="text-slate-400 mr-2 text-sm">Q${i+1}.</span> ${q.text}</h4>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="bg-slate-900/80 p-4 rounded-2xl border border-slate-700 flex items-start">
+                                <i class="fas fa-check text-emerald-500 mt-1 mr-3"></i>
+                                <div><p class="text-[10px] text-slate-400 uppercase tracking-widest font-bold mb-1">Official Correct Answer</p><p class="text-white font-medium scientific-text">${corAns}</p></div>
+                            </div>
+                            <div class="bg-slate-900/80 p-4 rounded-2xl border border-slate-700 flex items-start">
+                                <i class="fas ${iconCls} mt-1 mr-3"></i>
+                                <div><p class="text-[10px] text-slate-400 uppercase tracking-widest font-bold mb-1">Your Selection</p><p class="${isCor ? 'text-emerald-400' : 'text-red-400'} font-medium scientific-text">${myAns}</p></div>
+                            </div>
+                        </div>
+
+                        ${q.explanation ? `
+                        <div class="mt-6 p-5 bg-royal/10 rounded-2xl border border-royal/20">
+                            <span class="text-cyan-400 font-bold text-xs uppercase tracking-widest mb-2 flex items-center"><i class="fas fa-lightbulb mr-2 text-amber-300"></i> Academy Explanation</span>
+                            <p class="text-slate-300 text-sm leading-relaxed scientific-text">${q.explanation}</p>
+                        </div>` : ''}
+                    </div>`;
+            }).join('');
+        }
+
+        window.viewPastResult = (aid) => { const a=AppState.attempts.find(x=>x.id===aid); if(a) renderResultView(a, AppState.questions.filter(q=>q.quizId===a.quizId)); }
+        window.renderHistory = () => {
+            if(!AppState.userProfile) return;
+            const h = AppState.attempts.filter(a=>a.studentMobile===AppState.userProfile.mobile).sort((a,b)=>new Date(b.date)-new Date(a.date));
+            document.getElementById('table-history-body').innerHTML = h.map(a=>`
+                <tr class="hover:bg-slate-800/50 transition border-b border-slate-800">
+                    <td class="p-5 font-bold text-slate-200">${a.quizTitle}</td>
+                    <td class="p-5 text-sm text-slate-400">${new Date(a.date).toLocaleDateString()}</td>
+                    <td class="p-5 font-black ${a.percentage>=60?'text-emerald-400':'text-red-400'}">${a.percentage}%</td>
+                    <td class="p-5 font-bold text-slate-300">${a.grade}</td>
+                    <td class="p-5 text-right"><button onclick="viewPastResult('${a.id}')" class="text-cyan-400 hover:text-white px-4 py-2 bg-slate-800 rounded-lg text-xs font-bold uppercase tracking-wider transition">Review</button></td>
+                </tr>`).join('') || '<tr><td colspan="5" class="p-8 text-center text-slate-500 italic">No history available.</td></tr>';
+        }
+
+        // PDF Generation
+        window.downloadResultPDF = () => {
+            const doc = new window.jspdf.jsPDF(); const r = AppState.currentResult, s = AppState.userProfile; if(!r||!s) return;
+            
+            // Header
+            doc.setFillColor(15, 23, 42); doc.rect(0, 0, 210, 45, 'F');
+            doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold"); doc.setFontSize(24);
+            doc.text("CAPITAL COACHING ACADEMY", 105, 20, null, null, "center");
+            doc.setFontSize(12); doc.setFont("helvetica", "normal");
+            doc.text("Official Premium Result Sheet | Instructor: Sir Jawad", 105, 30, null, null, "center");
+
+            // Info
+            doc.setTextColor(20, 20, 20); doc.setFontSize(14); doc.setFont("helvetica", "bold"); doc.text("Student Performance Report", 14, 55);
+            doc.setFontSize(10); doc.setFont("helvetica", "normal");
+            doc.text(`Candidate Name: ${s.name}`, 14, 65); doc.text(`Father's Name: ${s.fatherName}`, 14, 72); doc.text(`Registration (Mobile): ${s.mobile}`, 14, 79);
+            doc.text(`Assessment Module: ${r.quizTitle}`, 110, 65); doc.text(`Timestamp: ${new Date(r.date).toLocaleString()}`, 110, 72);
+
+            // Stats Box
+            doc.setDrawColor(200); doc.setFillColor(245, 247, 250); doc.roundedRect(14, 90, 182, 35, 3, 3, 'FD');
+            doc.setFontSize(12); doc.setFont("helvetica", "bold");
+            doc.text("Total MCQs:", 20, 102); doc.text(r.total.toString(), 55, 102);
+            doc.text("Attempted:", 20, 114); doc.text(r.attempted.toString(), 55, 114);
+            doc.setTextColor(22, 163, 74); doc.text("Correct:", 85, 102); doc.text(r.correct.toString(), 110, 102);
+            doc.setTextColor(220, 38, 38); doc.text("Incorrect:", 85, 114); doc.text(r.incorrect.toString(), 110, 114);
+            doc.setTextColor(15, 23, 42); doc.setFontSize(20); doc.text(`Score: ${r.percentage}%`, 140, 102);
+            doc.setFontSize(14); doc.text(`Grade: ${r.grade}`, 140, 114);
+
+            // Table (stripping HTML tags for pure text rendering in PDF)
+            const stripHtml = (html) => { const tmp = document.createElement('DIV'); tmp.innerHTML = html; return tmp.textContent || tmp.innerText || ""; };
+            const qs = AppState.questions.filter(q=>q.quizId===r.quizId);
+            const tData = qs.map((q, i) => {
+                const myIdx = r.answers[q.id], isCor = myIdx == q.correctOption;
+                return [ i+1, doc.splitTextToSize(stripHtml(q.text), 70), doc.splitTextToSize(stripHtml(q.options[q.correctOption]), 40), doc.splitTextToSize(myIdx!==undefined?stripHtml(q.options[myIdx]):"Skipped", 40), isCor?"Correct":(myIdx!==undefined?"Incorrect":"Skipped") ];
+            });
+
+            doc.autoTable({
+                startY: 135, head: [['#', 'Statement', 'Official Key', 'Candidate Choice', 'Eval']], body: tData, theme: 'grid',
+                headStyles: { fillColor: [15, 23, 42], textColor: 255 },
+                columnStyles: { 0:{cellWidth:10}, 1:{cellWidth:70}, 2:{cellWidth:40}, 3:{cellWidth:40}, 4:{cellWidth:22} },
+                didParseCell: (data) => { if(data.section==='body' && data.column.index===4) {
+                    if(data.cell.raw==='Correct') data.cell.styles.textColor=[22,163,74]; else if(data.cell.raw==='Incorrect') data.cell.styles.textColor=[220,38,38]; else data.cell.styles.textColor=[150,150,150];
+                }}
+            });
+            doc.save(`CCA_Result_${s.name}_${r.percentage}pct.pdf`);
+        }
+
+        // --- Super Admin Panel ---
+        window.switchAdminTab = (tabId) => {
+            document.querySelectorAll('.admin-tab').forEach(el => el.classList.add('hidden')); document.getElementById(`admin-tab-${tabId}`).classList.remove('hidden');
+            document.querySelectorAll('.admin-nav-link').forEach(el => el.classList.replace('bg-royal/20', 'hover:bg-slate-800'));
+            document.querySelectorAll('.admin-nav-link').forEach(el => { el.classList.replace('text-blue-400', 'text-slate-400'); el.classList.remove('border', 'border-royal/30'); });
+            const act = document.getElementById(`nav-admin-${tabId}`);
+            if(act) { act.classList.replace('hover:bg-slate-800', 'bg-royal/20'); act.classList.replace('text-slate-400', 'text-blue-400'); act.classList.add('border', 'border-royal/30'); }
+        }
+
+        function renderAdminDashboard() {
+            if(!AppState.isAdmin) return;
+            document.getElementById('admin-stat-students').innerText = AppState.students.length; document.getElementById('admin-stat-quizzes').innerText = AppState.quizzes.length;
+            document.getElementById('admin-stat-questions').innerText = AppState.questions.length; document.getElementById('admin-stat-attempts').innerText = AppState.attempts.length;
+            renderAdminStudents(AppState.students);
+            
+            document.getElementById('admin-table-attempts').innerHTML = [...AppState.attempts].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,50).map(a=>`
+                <tr class="hover:bg-slate-800/50 border-b border-slate-800/50">
+                    <td class="p-4"><p class="font-bold text-white">${a.studentName}</p><p class="text-xs text-slate-400">${a.studentMobile}</p></td>
+                    <td class="p-4 text-sm font-semibold text-cyan-400">${a.quizTitle}</td>
+                    <td class="p-4 text-xs text-slate-400">${new Date(a.date).toLocaleString()}</td>
+                    <td class="p-4 font-black text-white">${a.percentage}%</td>
+                    <td class="p-4"><span class="px-3 py-1 rounded-full text-xs font-bold ${a.percentage>=60?'bg-emerald-500/20 text-emerald-400':'bg-red-500/20 text-red-400'}">${a.grade}</span></td>
+                </tr>`).join('');
+
+            document.getElementById('admin-syllabus-tree').innerHTML = AppState.chapters.map(c=>`
+                <div class="mb-3">
+                    <div class="font-bold text-white bg-slate-800 p-3 rounded-xl border border-slate-700 shadow-md"><i class="fas fa-folder-open text-royal mr-3"></i>${c.title} <span class="text-xs text-slate-500 ml-2 font-normal">Year ${c.year}</span></div>
+                    <div class="pl-4 mt-2 space-y-2 border-l border-slate-700 ml-4">
+                        ${AppState.topics.filter(t=>t.chapterId===c.id).map(t=>`
+                            <div class="text-slate-300 text-sm font-semibold pt-2"><i class="fas fa-layer-group text-slate-500 mr-2 text-xs"></i>${t.title}</div>
+                            <div class="pl-5 space-y-1 mt-1">
+                                ${AppState.quizzes.filter(q=>q.topicId===t.id).map(q=>`
+                                    <div onclick="adminSelectQuiz('${q.id}', '${q.title.replace(/'/g, "\\'")}')" class="text-slate-400 text-sm p-2 hover:bg-royal/20 hover:text-cyan-400 rounded-lg cursor-pointer transition flex items-center border border-transparent hover:border-royal/30">
+                                        <i class="fas fa-file-alt text-cyan-600 mr-3"></i>${q.title}
+                                    </div>`).join('')}
+                            </div>`).join('')}
+                    </div>
+                </div>`).join('');
+
+            const chSel=document.getElementById('add-top-chapter'); chSel.innerHTML=AppState.chapters.map(c=>`<option value="${c.id}">${c.title} (Yr ${c.year})</option>`).join('');
+            const topSel=document.getElementById('add-qz-topic'); topSel.innerHTML=AppState.topics.map(t=>{const c=AppState.chapters.find(x=>x.id===t.chapterId); return `<option value="${t.id}">${c?c.title+' - ':''}${t.title}</option>`;}).join('');
+        }
+
+        window.filterAdminStudents = () => {
+            const trm = document.getElementById('admin-search-student').value.toLowerCase();
+            renderAdminStudents(AppState.students.filter(s=>s.name.toLowerCase().includes(trm)||s.mobile.includes(trm)));
+        }
+        function renderAdminStudents(list) {
+            document.getElementById('admin-table-students').innerHTML = list.map(s=>`
+                <tr class="hover:bg-slate-800/50 border-b border-slate-800/50">
+                    <td class="p-4"><p class="font-bold text-white">${s.name}</p><p class="text-xs text-slate-400">${s.fatherName}</p></td>
+                    <td class="p-4 text-sm text-cyan-400 font-medium">${s.mobile}</td>
+                    <td class="p-4 text-xs text-slate-500">${new Date(s.registrationDate).toLocaleDateString()}</td>
+                    <td class="p-4 font-black text-white">${s.totalAttempts||0}</td>
+                    <td class="p-4 font-black text-emerald-400">${(s.averagePercentage||0).toFixed(1)}%</td>
+                </tr>`).join('');
+        }
+
+        window.adminSelectQuiz = (qId, title) => {
+            document.getElementById('admin-selected-quiz-title').innerHTML = `Managing: <span class="text-cyan-400">${title}</span>`;
+            document.getElementById('admin-add-question-form').classList.remove('hidden');
+            document.getElementById('add-mcq-quizid').value = qId;
+            renderAdminQuizQuestions(qId);
+        }
+
+        window.renderAdminQuizQuestions = (qId) => {
+            const qs = AppState.questions.filter(q => q.quizId === qId);
+            document.getElementById('admin-quiz-questions').innerHTML = qs.map((q, i) => `
+                <div class="p-5 border border-slate-700 bg-slate-900/50 rounded-2xl relative group">
+                    <button onclick="adminDeleteMCQ('${q.id}')" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white flex items-center justify-center transition shadow-lg"><i class="fas fa-trash-alt text-xs"></i></button>
+                    <p class="font-bold text-white mb-3 scientific-text pr-10"><span class="text-cyan-500 mr-1">Q${i+1}.</span> ${q.text}</p>
+                    <div class="grid grid-cols-2 gap-3 text-xs font-medium scientific-text">
+                        ${q.options.map((opt, j) => `<div class="p-2 rounded-lg border ${j==q.correctOption?'border-emerald-500 bg-emerald-900/20 text-emerald-400':'border-slate-700 bg-slate-800 text-slate-400'}">${String.fromCharCode(65+j)}. ${opt}</div>`).join('')}
+                    </div>
+                    ${q.explanation ? `<p class="mt-3 text-xs text-slate-400 italic bg-slate-800 p-2 rounded-lg"><i class="fas fa-info-circle text-cyan-500 mr-1"></i> ${q.explanation}</p>` : ''}
+                </div>`).join('') || '<p class="text-sm text-slate-500 italic text-center py-10 border-2 border-dashed border-slate-700 rounded-2xl">No MCQs added yet. Create one below.</p>';
+        }
+
+        window.adminDeleteMCQ = async (id) => {
+            if(!confirm("Are you sure you want to delete this MCQ?")) return;
+            try { await deleteDoc(doc(db, `artifacts/${appId}/public/data/questions`, id)); showToast('MCQ Removed', 'info'); } 
+            catch(err) { showToast('Error deleting MCQ', 'error'); }
+        }
+
+        window.switchAddModal = (t) => {
+            ['chapter', 'topic', 'quizitem'].forEach(x => {
+                document.getElementById(`form-add-${x}`).classList.toggle('hidden', x !== t);
+                const btn = document.getElementById(`tab-add-${x}`);
+                btn.className = x===t ? 'flex-1 pb-3 border-b-2 border-cyan-500 text-cyan-400 font-bold uppercase tracking-wider text-xs' : 'flex-1 pb-3 border-b-2 border-transparent text-slate-500 hover:text-slate-300 font-bold uppercase tracking-wider text-xs';
+            });
+        }
+
+        const addSubmit = async (col, dataForm, formId, msg) => {
+            showLoading(true); try { await setDoc(doc(db, `artifacts/${appId}/public/data/${col}`, dataForm.id), dataForm); showToast(msg, 'success'); document.getElementById(formId).reset(); } catch(e){showToast(e.message,'error');} showLoading(false);
+        };
+        document.getElementById('form-add-chapter').addEventListener('submit', e=>{ e.preventDefault(); addSubmit('chapters', { year: document.getElementById('add-ch-year').value, title: document.getElementById('add-ch-title').value, id: generateId() }, 'form-add-chapter', 'Chapter Created'); });
+        document.getElementById('form-add-topic').addEventListener('submit', e=>{ e.preventDefault(); addSubmit('topics', { chapterId: document.getElementById('add-top-chapter').value, title: document.getElementById('add-top-title').value, id: generateId() }, 'form-add-topic', 'Topic Created'); });
+        document.getElementById('form-add-quizitem').addEventListener('submit', async e=>{
+            e.preventDefault(); const d={ topicId: document.getElementById('add-qz-topic').value, title: document.getElementById('add-qz-title').value, timeLimit: parseInt(document.getElementById('add-qz-time').value), id: generateId() };
+            await addSubmit('quizzes', d, 'form-add-quizitem', 'Quiz Container Created'); document.getElementById('modal-add-quiz').classList.add('hidden');
+        });
+
+        document.getElementById('form-add-mcq').addEventListener('submit', async(e) => {
+            e.preventDefault(); showLoading(true); const qId = document.getElementById('add-mcq-quizid').value;
+            const data = { id: generateId(), quizId: qId, text: document.getElementById('add-mcq-text').value, options: [document.getElementById('add-mcq-opt0').value, document.getElementById('add-mcq-opt1').value, document.getElementById('add-mcq-opt2').value, document.getElementById('add-mcq-opt3').value], correctOption: document.getElementById('add-mcq-correct').value, explanation: document.getElementById('add-mcq-explanation').value };
+            try { await setDoc(doc(db, `artifacts/${appId}/public/data/questions`, data.id), data); showToast('MCQ Successfully Appended','success'); document.getElementById('form-add-mcq').reset(); document.getElementById('add-mcq-quizid').value = qId; } catch(err) { showToast(err.message, 'error'); } showLoading(false);
+        });
+
+        window.initDefaultSyllabus = async () => {
+            if(!AppState.isAdmin) return; if(AppState.chapters.length > 0) return showToast("Syllabus already initialized.", "info"); showLoading(true);
+            try {
+                const defs = [{y:1,t:"Cell Structure and Function"},{y:1,t:"Biological Molecules"},{y:1,t:"Enzymes"},{y:1,t:"Bioenergetics"},{y:2,t:"Respiration"},{y:2,t:"Homeostasis"},{y:2,t:"Support and Movement"},{y:2,t:"Nervous Coordination"}];
+                for(let c of defs) {
+                    const cid=generateId(); await setDoc(doc(db, `artifacts/${appId}/public/data/chapters`, cid), {id:cid, year:c.y, title:c.t});
+                    await setDoc(doc(db, `artifacts/${appId}/public/data/topics`, generateId()), {id:generateId(), chapterId:cid, title:`Introduction to ${c.t}`});
+                } showToast("Syllabus Structure Deployed", "success");
+            } catch(e) { showToast("Deployment Failed", "error"); } showLoading(false);
+        }
+    </script>
+</body>
+</html>
